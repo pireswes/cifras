@@ -126,14 +126,19 @@ function renderEmpty() {
 function rhythmCard(r) {
   const view = layoutRhythm(r);
   const mark = { down: '↓', up: '↑', palm: 'PM', rest: '', stop: '𝄽', unknown: '?' };
-  return h('figure', { className: 'rhythm' },
+  // Um compasso por linha; o CSS divide a largura pelas posições do maior compasso.
+  const bars = [];
+  view.beats.forEach((beat, i) => { if (i % view.beatsPerBar === 0) bars.push([]); bars.at(-1).push(beat); });
+  const card = h('figure', { className: 'rhythm' },
     h('figcaption', {}, h('strong', {}, view.part || 'Ritmo'), view.bpm ? ` ${view.bpm} BPM` : '', view.triplet ? ', tercinas' : ''),
     h('div', { className: 'beats', role: 'img', 'aria-label': view.beats.flat().map((s) => s.name).join('; ') },
-      view.beats.map((beat) => h('span', { className: 'beat' }, beat.map((s) =>
+      bars.map((bar) => h('div', { className: 'bar' }, bar.map((beat) => h('span', { className: 'beat' }, beat.map((s) =>
         h('span', { className: `stroke ${s.dir}`, title: s.name },
           h('span', { className: 'over' }, s.accent ? '>' : s.muted ? '×' : ''),
           h('span', { className: 'arrow' }, mark[s.dir]),
-          h('span', { className: 'count' }, s.label)))))));
+          h('span', { className: 'count' }, s.label)))))))));
+  card.style.setProperty('--slots', Math.max(...bars.map((b) => b.flat().length)));
+  return card;
 }
 
 function renderSong() {

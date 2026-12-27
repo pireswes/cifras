@@ -73,16 +73,17 @@ summary { cursor: pointer; font-weight: 600; width: fit-content; }
 .notes { margin-top: 8px; max-width: 68ch; white-space: pre-wrap; overflow-wrap: anywhere; }
 .warning, #editor-warning { margin-top: 20px; padding: 10px 14px; border-radius: 8px; background: light-dark(#f3e3da, #3a2a23); }
 
-.rhythms { display: flex; flex-wrap: wrap; gap: 20px 36px; margin-top: 12px; }
-.rhythm { max-width: 100%; }
-.beats { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 6px; }
+.rhythms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 12px; }
+.rhythm { container-type: inline-size; }
+.beats { --slot: min(21px, (100cqw - 18px) / var(--slots)); display: grid; gap: 10px; margin-top: 6px; }
+.bar { display: flex; gap: 6px; }
 .beat { display: flex; border-bottom: 2px solid var(--line); }
-.stroke { display: grid; justify-items: center; width: 21px; font-variant-numeric: tabular-nums; }
+.stroke { display: grid; justify-items: center; width: var(--slot); font-variant-numeric: tabular-nums; }
 .stroke .over { height: 15px; line-height: 15px; font-size: 13px; font-weight: 700; }
-.stroke .arrow { height: 25px; font-size: 21px; line-height: 25px; }
+.stroke .arrow { height: 25px; font-size: min(21px, var(--slot) * 1.15); line-height: 25px; }
 .stroke.down .arrow, .stroke.up .arrow { color: var(--chord); }
-.stroke.palm .arrow, .stroke.stop .arrow { font-size: 12px; }
-.stroke .count { height: 18px; font-size: 12px; color: var(--soft); }
+.stroke.palm .arrow, .stroke.stop .arrow { font-size: min(12px, var(--slot) * .68); }
+.stroke .count { height: 18px; font-size: min(12px, var(--slot) * .85); color: var(--soft); }
 
 /* Janela larga: painel fixo à direita. Estreita: entre o cabeçalho e a cifra. */
 #panel { margin-top: 26px; }

@@ -128,6 +128,14 @@ await step('painel lateral: acordes no tom atual e ritmo ao lado da cifra', asyn
   const bar = await page.locator('#toolbar').boundingBox();
   assert.ok(rhythm.y + rhythm.height <= bar.y, 'ritmo visível sem rolar o painel');
   assert.ok(bar.height < 70, 'controles em uma linha');
+  const lines = await page.locator('#panel .bar').evaluateAll((bars) => bars.map((b) => {
+    const edge = b.closest('#panel').getBoundingClientRect().right;
+    const r = [...b.children].map((x) => x.getBoundingClientRect());
+    return { beats: r.length, tops: new Set(r.map((x) => x.top)).size, inside: r.at(-1).right <= edge };
+  }));
+  assert.deepEqual(lines, [{ beats: 4, tops: 1, inside: true }, { beats: 4, tops: 1, inside: true }], 'um compasso por linha');
+  const [verse, chorus] = await page.locator('#panel .rhythm').evaluateAll((r) => r.map((x) => x.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })));
+  assert.ok(chorus.top >= verse.bottom, 'ritmo do refrão começa em linha nova');
   await shot('7-painel');
   await page.click('[data-act="tone+"]');
   assert.equal((await cards())[0], 'Ab');
