@@ -7,12 +7,13 @@
   "permissions": ["scripting", "storage"],
   "host_permissions": [
     "https://tabs.ultimate-guitar.com/*",
-    "http://localhost:8765/*"
+    "http://localhost:8765/*",
+    "https://pireswes.github.io/cifras/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
-      "matches": ["http://localhost:8765/*"],
+      "matches": ["http://localhost:8765/*", "https://pireswes.github.io/cifras/*"],
       "js": ["app-bridge.js"],
       "run_at": "document_start"
     }

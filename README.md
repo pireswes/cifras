@@ -5,7 +5,7 @@ Biblioteca pessoal de cifras, sem anúncios e offline. As músicas ficam só no 
 ## Instalar no Mac
 
 **App**
-1. Abra o endereço do app no Chrome.
+1. Abra https://pireswes.github.io/cifras/ no Chrome.
 2. Na barra de endereço, clique em **Instalar** (ou menu ⋮ → Transmitir, salvar e compartilhar → Instalar página como app).
 
 Instale antes de cadastrar músicas. Cada navegador guarda a própria biblioteca.
