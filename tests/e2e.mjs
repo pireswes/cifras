@@ -116,6 +116,31 @@ await step('transpor, capo, aviso de tablatura e voltar', async () => {
   assert.deepEqual((await chords()).slice(0, 4), ['G', 'D/F#', 'Em7', 'C']);
 });
 
+await step('painel lateral: acordes no tom atual e ritmo ao lado da cifra', async () => {
+  const cards = () => page.locator('#panel .chord-name').allInnerTexts();
+  assert.deepEqual(await cards(), ['G', 'D/F#', 'Em7', 'C', 'Cadd9', 'Am7', 'D']);
+  assert.equal(await page.locator('#panel .chord-card svg').count(), 7);
+  assert.equal(await page.locator('#panel .rhythm').count(), 2);
+  const box = await page.locator('#panel').boundingBox();
+  const sheet = await page.locator('#sheet').boundingBox();
+  assert.ok(box.x >= sheet.x + sheet.width, 'painel à direita');
+  const rhythm = await page.locator('#panel .rhythm').last().boundingBox();
+  const bar = await page.locator('#toolbar').boundingBox();
+  assert.ok(rhythm.y + rhythm.height <= bar.y, 'ritmo visível sem rolar o painel');
+  assert.ok(bar.height < 70, 'controles em uma linha');
+  await shot('7-painel');
+  await page.click('[data-act="tone+"]');
+  assert.equal((await cards())[0], 'Ab');
+  await page.locator('#scroll').evaluate((e) => { e.scrollTop = 300; });
+  assert.ok((await page.locator('#panel').boundingBox()).y >= 0, 'painel acompanha a rolagem');
+  await page.locator('#scroll').evaluate((e) => { e.scrollTop = 0; });
+  await page.click('#reset');
+  await page.click('#panel-toggle');
+  assert.ok(!(await page.isVisible('#panel')));
+  await page.click('#panel-toggle');
+  assert.ok(await page.isVisible('#panel'));
+});
+
 await step('diagrama do acorde', async () => {
   await page.locator('#sheet .chord', { hasText: 'Cadd9' }).first().click();
   await page.waitForSelector('#chord-pop svg');
@@ -178,6 +203,18 @@ await step('colar texto, corrigir linha e buscar sem acento', async () => {
   await page.fill('#search', '');
 });
 
+await step('biblioteca agrupada por artista', async () => {
+  assert.deepEqual(await page.locator('.artist-name').allInnerTexts(), ['Banda Fictícia', 'Sem artista']);
+  await page.locator('.artist-group summary').first().click();
+  await page.reload();
+  await page.waitForSelector('.artist-group');
+  assert.ok(!(await page.isVisible('.song-item >> text=Janela')), 'grupo fechado continua fechado');
+  await page.fill('#search', 'janela');
+  assert.ok(await page.isVisible('.song-item >> text=Janela'), 'busca abre o grupo');
+  await page.fill('#search', '');
+  await page.locator('.artist-group summary').first().click();
+});
+
 await step('backup: exporta, exclui e recupera', async () => {
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
   const file = join(work, 'backup.json');
@@ -205,6 +242,8 @@ await step('tema escuro e janela estreita, sem cortar a cifra', async () => {
   assert.equal(over, 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await shot('6-estreito');
+  const p = await page.locator('#panel').boundingBox();
+  assert.ok(p.y < (await page.locator('#sheet').boundingBox()).y, 'painel antes da cifra');
   await page.setViewportSize({ width: 1280, height: 860 });
 });
 

@@ -1,4 +1,4 @@
-import { prefersFlats, shapeShift, transposeKey } from './chords.js';
+import { prefersFlats, transposeChord, shapeShift, transposeKey } from './chords.js';
 import { parseLines, groupLines, breakColumns, layoutChords, tokenize, cleanText, fromMarkup, findMeta, remapOverrides, LINE_TYPES } from './parser.js';
 import { layoutRhythm } from './rhythm.js';
 import { findShapes, drawShape, isStandardTuning } from './diagrams.js';
@@ -57,9 +57,28 @@ function renderList() {
   const found = songs
     .filter((s) => { const hay = fold(`${s.title} ${s.artist}`); return words.every((w) => hay.includes(w)); })
     .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-  $('list').replaceChildren(...found.map((s) => h('li', {},
-    h('button', { className: 'song-item', 'aria-current': s.id === current?.id ? 'true' : null, onclick: () => openSong(s.id) },
-      h('span', { className: 'song-title' }, s.title), h('span', { className: 'song-artist' }, s.artist)))));
+  const artists = new Map();
+  for (const s of found) {
+    const key = fold(s.artist);
+    if (!artists.has(key)) artists.set(key, { key, name: s.artist || 'Sem artista', songs: [] });
+    artists.get(key).songs.push(s);
+  }
+  // Ordem alfabética, com as músicas sem artista no fim.
+  const groups = [...artists.values()].sort((a, b) => !a.key - !b.key || a.name.localeCompare(b.name, 'pt-BR'));
+  const closed = new Set(settings.get('closedArtists', []));
+  $('list').replaceChildren(...groups.map((g) => {
+    const box = h('details', { className: 'artist-group', open: words.length > 0 || !closed.has(g.key) },
+      h('summary', {}, h('span', { className: 'artist-name' }, g.name), h('span', { className: 'artist-count' }, g.songs.length)),
+      h('ul', {}, g.songs.map((s) => h('li', {},
+        h('button', { className: 'song-item', 'aria-current': s.id === current?.id ? 'true' : null, onclick: () => openSong(s.id) }, s.title)))));
+    box.firstChild.onclick = () => {
+      if (words.length) return; // durante a busca, abrir e fechar não fica salvo
+      const now = new Set(settings.get('closedArtists', []));
+      if (box.open) now.add(g.key); else now.delete(g.key);
+      settings.set('closedArtists', [...now]);
+    };
+    return h('li', {}, box);
+  }));
   if (!found.length && songs.length) $('list').append(h('li', { className: 'none' }, 'Nada encontrado.'));
   $('backup-hint').hidden = settings.get('unsaved', 0) < 5;
 }
@@ -137,9 +156,15 @@ function renderSong() {
         h('button', { className: 'link', onclick: () => openEditor('edit', s) }, 'Editar'),
         h('button', { className: 'link', onclick: removeCurrent }, 'Excluir'))),
     ...(s.notes ? [h('details', { open: true }, h('summary', {}, 'Notas do autor'), h('p', { className: 'notes' }, s.notes))] : []),
-    ...(s.rhythms.length ? [h('details', { open: true }, h('summary', {}, 'Ritmo sugerido'), h('div', { className: 'rhythms' }, s.rhythms.map(rhythmCard)))] : []),
+    h('aside', { id: 'panel', 'aria-label': 'Acordes e ritmo' },
+      h('h2', {}, 'Acordes'), h('div', { id: 'panel-chords' }),
+      h('h2', {}, 'Ritmo sugerido'),
+      s.rhythms.length ? h('div', { className: 'rhythms' }, s.rhythms.map(rhythmCard)) : h('p', { className: 'hint' }, 'Esta cifra não tem ritmo cadastrado.')),
     h('p', { id: 'tab-warning', className: 'warning', hidden: true }, 'A tablatura continua no tom e no capo originais; só os acordes foram mudados.'),
     h('div', { id: 'sheet' }));
+  panelKey = '';
+  sheetSize.disconnect();
+  sheetSize.observe($('sheet'));
   renderSheet();
   updateToolbar();
 }
@@ -153,7 +178,7 @@ function chordRow(layout, from, to) {
     if (s.end <= from || s.start >= to) continue;
     const start = Math.max(s.start, from);
     row.append(' '.repeat(Math.max(0, start - at)));
-    row.append(s.chord ? h('button', { className: 'chord', type: 'button', onclick: showChord }, s.text) : h('span', { className: 'decor' }, s.text.slice(start - s.start, to - s.start)));
+    row.append(s.chord ? h('button', { className: 'chord', type: 'button', onclick: (e) => showChord(e.currentTarget, s.text) }, s.text) : h('span', { className: 'decor' }, s.text.slice(start - s.start, to - s.start)));
     at = Math.min(s.end, to);
   }
   return row;
@@ -187,6 +212,27 @@ function renderSheet() {
     })));
   });
   sheet.replaceChildren(...out);
+  renderPanel([...new Set(names.map((n) => transposeChord(n, steps, flats)))]);
+}
+
+// Um diagrama por acorde da música, na ordem em que aparecem e já no tom e capo atuais.
+let panelKey = '';
+async function renderPanel(names) {
+  const key = names.join(' ');
+  if (key === panelKey) return;
+  panelKey = key;
+  const guitar = isGuitar(current);
+  if (guitar) try { await loadShapes(); } catch { /* sem os desenhos, ficam os nomes */ }
+  if (key !== panelKey || !$('panel-chords')) return; // a música ou o tom mudou enquanto carregava
+  $('panel-chords').replaceChildren(
+    ...(guitar && !isStandardTuning(current.tuning) ? [h('p', { className: 'hint' }, 'Desenhos para afinação padrão; esta música usa outra.')] : []),
+    ...(names.length ? [h('div', { className: 'chord-grid' }, names.map((name) => {
+      const found = guitar && shapes && !name.includes('*') ? findShapes(shapes, name) : { shapes: [] };
+      return h('button', { type: 'button', className: 'chord-card', title: 'Ver outras posições', onclick: (e) => showChord(e.currentTarget, name) },
+        h('span', { className: 'chord-name' }, name),
+        found.shapes.length ? drawShape(found.shapes[0], `${found.name}, primeira posição`) : h('span', { className: 'hint' }, name.includes('*') ? 'forma na cifra' : 'sem diagrama'),
+        found.droppedBass && h('span', { className: 'hint' }, `sem o baixo ${found.droppedBass}`));
+    }))] : [h('p', { className: 'hint' }, 'Nenhum acorde reconhecido.')]));
 }
 
 function updateToolbar() {
@@ -219,17 +265,21 @@ function act(name) {
 }
 
 /* ---------- diagramas ---------- */
-async function showChord(event) {
-  const button = event.currentTarget;
+const isGuitar = (song) => !/uku|bass|baixo/i.test(song.type);
+async function loadShapes() {
+  shapes ??= await fetch('data/guitar.json').then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+}
+
+async function showChord(button, name) {
   const pop = $('chord-pop');
-  const name = button.textContent;
   let body;
-  if (/uku|bass|baixo/i.test(current.type)) body = [h('p', {}, 'Os diagramas são só para violão.')];
+  if (!isGuitar(current)) body = [h('p', {}, 'Os diagramas são só para violão.')];
   else {
-    try { shapes ??= await fetch('data/guitar.json').then((r) => { if (!r.ok) throw new Error(); return r.json(); }); }
+    try { await loadShapes(); }
     catch { return toast('Não consegui carregar os diagramas.'); }
     const found = findShapes(shapes, name);
     body = [
+      name.includes('*') && h('p', {}, 'O * indica uma forma especial: confira na própria cifra. Abaixo, as posições comuns.'),
       found.droppedBass && h('p', {}, `Mostrando ${found.name}. O baixo em ${found.droppedBass} não está no desenho.`),
       !found.droppedBass && found.shapes.length > 0 && found.name !== name.replace(/\*+$/, '') && h('p', {}, `Lido como ${found.name}.`),
       !isStandardTuning(current.tuning) && h('p', {}, 'Desenhos para afinação padrão; esta música usa outra.'),
@@ -422,6 +472,12 @@ function toggleMenu(open) {
 }
 $('menu').onclick = () => toggleMenu(!document.body.classList.contains('menu-open'));
 $('search').oninput = renderList;
+function applyPanel() {
+  const hidden = settings.get('panelHidden', false);
+  document.body.classList.toggle('panel-hidden', hidden);
+  $('panel-toggle').textContent = hidden ? 'Mostrar acordes' : 'Ocultar acordes';
+}
+$('panel-toggle').onclick = () => { settings.set('panelHidden', !settings.get('panelHidden', false)); applyPanel(); };
 $('play').onclick = () => scroller.toggle();
 $('reset').onclick = () => { current.transpose = 0; current.capo = current.originalCapo; renderSheet(); updateToolbar(); persistSoon(current); };
 $('fullscreen').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
@@ -439,15 +495,16 @@ document.addEventListener('keydown', (e) => {
 });
 
 let width = 0;
-new ResizeObserver(([entry]) => {
+const sheetSize = new ResizeObserver(([entry]) => {
   if (Math.abs(entry.contentRect.width - width) < 1) return;
   width = entry.contentRect.width;
   requestAnimationFrame(renderSheet);
-}).observe($('song'));
+});
 addEventListener('pagehide', () => { if (current) flush(current); });
 
 /* ---------- início ---------- */
 applyTheme();
+applyPanel();
 connect({ onReady: () => {}, onPushed: receive });
 try {
   songs = (await listSongs()).map(normalizeSong);

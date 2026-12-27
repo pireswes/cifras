@@ -29,6 +29,8 @@ A extensão lê uma cifra de texto por vez. Ela não contorna login nem verifica
 | Espaço | Inicia ou pausa a rolagem |
 | ← → | Muda a velocidade |
 
+A biblioteca é agrupada por artista; clique no nome para recolher. Ao lado da cifra ficam os acordes, já no tom e capo atuais, e o ritmo. Clique em um acorde para ver outras posições.
+
 **Tom** muda o tom que soa. **Capo** muda as formas dos acordes e mantém o tom.
 
 ## Backup
