@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cifras</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { width: 290px; margin: 0; padding: 16px; font: 14px/1.45 system-ui; }
+  h1 { font: 600 17px/1.2 "Iowan Old Style", Palatino, Georgia, serif; margin: 0 0 12px; }
+  button { font: inherit; width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #8886; background: none; color: inherit; cursor: pointer; }
+  button + button { margin-top: 8px; }
+  button.main { background: #9c3a20; border-color: #9c3a20; color: #fff; font-weight: 600; }
+  button:disabled { opacity: .55; cursor: default; }
+  p { margin: 12px 0 0; }
+  pre { margin: 12px 0 8px; max-height: 240px; overflow: auto; font: 11px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+  <h1>Cifras</h1>
+  <button class="main" id="save">Salvar no Cifras</button>
+  <button id="diagnose">Diagnóstico</button>
+  <p id="status" role="status" hidden></p>
+  <pre id="report" hidden></pre>
+  <button id="copy" hidden>Copiar diagnóstico</button>
+  <script src="popup.js"></script>
+</body>
+</html>

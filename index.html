@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cifras</title>
+<meta name="theme-color" content="#f5f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar" aria-label="Biblioteca">
+    <form id="link-form" novalidate>
+      <label for="link">Importar por link</label>
+      <div class="field-row">
+        <input id="link" type="url" placeholder="Cole o link aqui" autocomplete="off" spellcheck="false">
+        <button class="primary" id="link-go">Importar</button>
+      </div>
+      <p id="link-status" role="status" hidden></p>
+      <button type="button" class="link" id="paste">Colar o texto da cifra</button>
+    </form>
+    <input id="search" type="search" placeholder="Buscar música ou artista" aria-label="Buscar música ou artista">
+    <ul id="list"></ul>
+    <footer>
+      <p id="backup-hint" hidden>Há mudanças sem backup.</p>
+      <div class="footer-row">
+        <button id="export">Exportar backup</button>
+        <button id="restore">Importar backup</button>
+        <button id="theme"></button>
+      </div>
+      <input id="restore-file" type="file" accept=".json,application/json" hidden>
+    </footer>
+  </aside>
+  <main id="main">
+    <button id="menu" aria-label="Mostrar biblioteca" aria-expanded="false" aria-controls="sidebar">Biblioteca</button>
+    <div id="scroll" tabindex="-1"><article id="song"></article></div>
+    <div id="toolbar" role="toolbar" aria-label="Controles da cifra" hidden>
+      <div class="group scroll-group">
+        <button id="play" class="primary" title="Espaço">Rolar</button>
+        <span class="stepper" role="group" aria-label="Velocidade da rolagem"><button data-act="speed-" title="Seta para a esquerda" aria-label="Mais devagar">−</button><output id="speed"></output><button data-act="speed+" title="Seta para a direita" aria-label="Mais rápido">+</button></span>
+      </div>
+      <div class="group"><span class="cap">Tom</span>
+        <span class="stepper" role="group" aria-label="Transpor"><button data-act="tone-" aria-label="Descer meio tom">−</button><output id="tone"></output><button data-act="tone+" aria-label="Subir meio tom">+</button></span>
+      </div>
+      <div class="group"><span class="cap">Capo</span>
+        <span class="stepper" role="group" aria-label="Capotraste"><button data-act="capo-" aria-label="Capo uma casa abaixo">−</button><output id="capo"></output><button data-act="capo+" aria-label="Capo uma casa acima">+</button></span>
+      </div>
+      <div class="group"><span class="cap">Letra</span>
+        <span class="stepper" role="group" aria-label="Tamanho da letra"><button data-act="font-" aria-label="Diminuir letra">−</button><output id="font"></output><button data-act="font+" aria-label="Aumentar letra">+</button></span>
+      </div>
+      <button id="reset" hidden>Voltar ao original</button>
+      <button id="fullscreen">Tela cheia</button>
+    </div>
+  </main>
+</div>
+
+<div id="chord-pop" popover="auto"></div>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="editor-form" method="dialog" novalidate>
+    <header>
+      <h2 id="editor-title"></h2>
+      <div><button type="button" id="editor-cancel">Cancelar</button> <button class="primary" id="editor-save">Salvar</button></div>
+    </header>
+    <p id="editor-warning" hidden></p>
+    <div class="columns">
+      <div class="fields">
+        <div class="two">
+          <label>Título<input name="title" required></label>
+          <label>Artista<input name="artist"></label>
+        </div>
+        <div class="three">
+          <label>Capo<input name="originalCapo" type="number" min="0" max="12" inputmode="numeric"></label>
+          <label>Tom<input name="key"></label>
+          <label>Afinação<input name="tuning" placeholder="E A D G B E"></label>
+        </div>
+        <label class="grow">Cifra<textarea name="sourceText" spellcheck="false" wrap="off" placeholder="Cole aqui a cifra, com os acordes acima da letra"></textarea></label>
+        <label>Notas<textarea name="notes" rows="4"></textarea></label>
+      </div>
+      <section class="preview" aria-label="Prévia">
+        <h3>Prévia</h3>
+        <p class="hint">Linha errada? Clique no tipo para corrigir.</p>
+        <div id="preview"></div>
+      </section>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title"></h2>
+  <p id="ask-text"></p>
+  <div id="ask-buttons"></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
