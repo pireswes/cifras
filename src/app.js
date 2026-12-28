@@ -1,7 +1,7 @@
 import { prefersFlats, transposeChord, shapeShift, transposeKey } from './chords.js';
 import { parseLines, groupLines, breakColumns, layoutChords, tokenize, cleanText, fromMarkup, findMeta, remapOverrides, LINE_TYPES } from './parser.js';
 import { layoutRhythm } from './rhythm.js';
-import { findShapes, drawShape, isStandardTuning } from './diagrams.js';
+import { findShapes, drawShape, isStandardTuning, svg } from './diagrams.js';
 import { listSongs, saveSong, deleteSong, normalizeSong, makeBackup, mergeBackup, safeUrl } from './store.js';
 import { createScroller } from './scroller.js';
 import { connect, hasExtension, importLink, isTabLink, toDraft, errorText, ERRORS } from './importer.js';
@@ -123,9 +123,16 @@ function renderEmpty() {
       : 'Cole o link de uma cifra em "Importar por link". O app traz acordes, letra, ritmo e notas do autor, e guarda tudo neste computador.')));
 }
 
+// A largura se ajusta ao ritmo, mas a altura e o traço não encolhem.
+function drawArrow(dir) {
+  const el = svg('svg', { viewBox: '0 0 16 34', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  el.append(svg('path', { d: dir === 'down' ? 'M8 2V31M2 22L8 31L14 22' : 'M8 32V3M2 12L8 3L14 12', 'vector-effect': 'non-scaling-stroke' }));
+  return el;
+}
+
 function rhythmCard(r) {
   const view = layoutRhythm(r);
-  const mark = { down: '↓', up: '↑', palm: 'PM', rest: '', stop: '𝄽', unknown: '?' };
+  const mark = { palm: 'PM', rest: '', stop: '𝄽', unknown: '?' };
   // Um compasso por linha; o CSS divide a largura pelas posições do maior compasso.
   const bars = [];
   view.beats.forEach((beat, i) => { if (i % view.beatsPerBar === 0) bars.push([]); bars.at(-1).push(beat); });
@@ -135,7 +142,7 @@ function rhythmCard(r) {
       bars.map((bar) => h('div', { className: 'bar' }, bar.map((beat) => h('span', { className: 'beat' }, beat.map((s) =>
         h('span', { className: `stroke ${s.dir}`, title: s.name },
           h('span', { className: 'over' }, s.accent ? '>' : s.muted ? '×' : ''),
-          h('span', { className: 'arrow' }, mark[s.dir]),
+          h('span', { className: 'arrow' }, mark[s.dir] ?? drawArrow(s.dir)),
           h('span', { className: 'count' }, s.label)))))))));
   card.style.setProperty('--slots', Math.max(...bars.map((b) => b.flat().length)));
   return card;

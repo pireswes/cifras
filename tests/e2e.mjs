@@ -134,6 +134,8 @@ await step('painel lateral: acordes no tom atual e ritmo ao lado da cifra', asyn
     return { beats: r.length, tops: new Set(r.map((x) => x.top)).size, inside: r.at(-1).right <= edge };
   }));
   assert.deepEqual(lines, [{ beats: 4, tops: 1, inside: true }, { beats: 4, tops: 1, inside: true }], 'um compasso por linha');
+  const tall = await page.locator('#panel .stroke svg').evaluateAll((a) => Math.min(...a.map((x) => x.getBoundingClientRect().height)));
+  assert.ok(tall >= 30, `setas com ${tall}px`);
   const [verse, chorus] = await page.locator('#panel .rhythm').evaluateAll((r) => r.map((x) => x.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })));
   assert.ok(chorus.top >= verse.bottom, 'ritmo do refrão começa em linha nova');
   await shot('7-painel');
